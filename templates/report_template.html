@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAM Policy Security Report</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .summary {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            flex: 1;
+            text-align: center;
+        }
+
+        .card h2 {
+            margin: 0;
+            font-size: 2em;
+        }
+
+        .card p {
+            margin: 5px 0 0;
+            color: #666;
+        }
+
+        .finding {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .finding-header {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .finding-body {
+            padding: 20px;
+            border-top: 1px solid #ddd;
+            background: #fafafa;
+        }
+
+        .severity-CRITICAL {
+            background-color: #ffebee;
+            border-left: 5px solid #d32f2f;
+        }
+
+        .severity-CRITICAL .severity-badge {
+            background: #d32f2f;
+            color: white;
+        }
+
+        .severity-HIGH {
+            background-color: #fff3e0;
+            border-left: 5px solid #f57c00;
+        }
+
+        .severity-HIGH .severity-badge {
+            background: #f57c00;
+            color: white;
+        }
+
+        .severity-MEDIUM {
+            background-color: #fff8e1;
+            border-left: 5px solid #fbc02d;
+        }
+
+        .severity-MEDIUM .severity-badge {
+            background: #fbc02d;
+            color: black;
+        }
+
+        .severity-LOW {
+            background-color: #e3f2fd;
+            border-left: 5px solid #1976d2;
+        }
+
+        .severity-LOW .severity-badge {
+            background: #1976d2;
+            color: white;
+        }
+
+        .severity-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.8em;
+        }
+
+        code {
+            background: #eee;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #ccc;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>IAM Policy Security Analysis Report</h1>
+
+    <div class="summary">
+        <div class="card">
+            <h2 style="color: #d32f2f">{{ stats.CRITICAL }}</h2>
+            <p>Critical Issues</p>
+        </div>
+        <div class="card">
+            <h2 style="color: #f57c00">{{ stats.HIGH }}</h2>
+            <p>High Severity</p>
+        </div>
+        <div class="card">
+            <h2 style="color: #fbc02d">{{ stats.MEDIUM }}</h2>
+            <p>Medium Severity</p>
+        </div>
+        <div class="card">
+            <h2 style="color: #1976d2">{{ stats.LOW }}</h2>
+            <p>Low Severity</p>
+        </div>
+    </div>
+
+    <!-- Security Score Calculation -->
+    <div class="security-score"
+        style="text-align: center; margin-bottom: 30px; padding: 20px; background: #e8f5e9; border-radius: 8px;">
+        <h2>Security Score: {{ 100 - (findings|length * 5) }}/100</h2>
+        <p>Based on {{ findings|length }} findings found</p>
+    </div>
+
+    <!-- Top Risks Summary -->
+    <div class="top-risks" style="margin-bottom: 30px;">
+        <h3>Top Security Risks</h3>
+        <ol>
+            {% for finding in findings | sort(attribute='severity') | slice(5) %}
+            {% if loop.first %}
+            {% for item in finding %}
+            <li class="{{ item.severity }}">
+                <strong>{{ item.check }}</strong>: {{ item.issue }}
+            </li>
+            {% endfor %}
+            {% endif %}
+            {% endfor %}
+        </ol>
+    </div>
+
+    <div class="findings">
+        {% for finding in findings %}
+        <div class="finding severity-{{ finding.severity }}">
+            <div class="finding-header">
+                <div>
+                    <span class="severity-badge">{{ finding.severity }}</span>
+                    <strong>{{ finding.check }}</strong>: {{ finding.issue }}
+                </div>
+            </div>
+            <div class="finding-body">
+                <p><strong>Impact:</strong> {{ finding.impact }}</p>
+                <p><strong>Action:</strong> <code>{{ finding.action }}</code></p>
+                {% if finding.resource %}
+                <p><strong>Resource:</strong> <code>{{ finding.resource }}</code></p>
+                {% endif %}
+
+                <h3>Recommendation</h3>
+                <p>{{ finding.recommendation.fix }}</p>
+                {% if finding.recommendation.secure_policy %}
+                <pre>{{ finding.recommendation.secure_policy | tojson(indent=2) }}</pre>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+
+</html>
